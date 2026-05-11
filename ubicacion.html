@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mi Ubicación</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --panel: #13131a;
+      --border: #1e1e2e;
+      --accent: #00ffaa;
+      --accent2: #ff4466;
+      --accent3: #7c6fff;
+      --text: #e0e0f0;
+      --muted: #555570;
+      --mono: 'Space Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,255,170,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,170,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .container { position: relative; z-index: 1; width: 100%; max-width: 600px; }
+    .header { margin-bottom: 2rem; text-align: center; }
+    .header .tag {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+    h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+    h1 span { color: var(--accent); }
+    .section-title {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+    .card.loc-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+    .card.dev-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent3), transparent);
+    }
+    #status {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.loading { background: #ffaa00; animation: pulse 1s infinite; }
+    .dot.ok      { background: var(--accent); }
+    .dot.error   { background: var(--accent2); }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .data-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .data-item.visible { opacity: 1; transform: translateY(0); }
+    .data-item.wide { grid-column: span 2; }
+    .data-item label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+    .data-item .value {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      color: var(--accent);
+      word-break: break-all;
+      line-height: 1.4;
+    }
+    .data-item .value.secondary { color: var(--text); }
+    .data-item .value.purple    { color: var(--accent3); }
+    .map-btn {
+      display: block;
+      width: 100%;
+      margin-top: 1.25rem;
+      padding: 0.85rem;
+      background: transparent;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      opacity: 0;
+    }
+    .map-btn:hover { background: var(--accent); color: var(--bg); }
+    .map-btn.visible { opacity: 1; transition: opacity 0.5s ease 0.6s, background 0.2s, color 0.2s; }
+    .skeleton { display: inline-block; width: 70px; height: 0.9em; background: var(--border); border-radius: 4px; animation: shimmer 1.2s infinite; }
+    @keyframes shimmer { 0%{opacity:0.4} 50%{opacity:0.8} 100%{opacity:0.4} }
+    .error-msg {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--accent2);
+      margin-top: 1rem;
+      padding: 0.8rem 1rem;
+      border: 1px solid var(--accent2);
+      border-radius: 8px;
+      display: none;
+    }
+    .battery-bar { margin-top: 0.5rem; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .battery-fill { height: 100%; background: var(--accent3); border-radius: 2px; transition: width 0.6s ease; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="tag">// diagnóstico del sistema</div>
+      <h1>Mi <span>Ubicación</span> & Dispositivo</h1>
+    </div>
+
+    <!-- UBICACIÓN -->
+    <div class="card loc-card">
+      <div id="status">
+        <div class="dot loading" id="dot"></div>
+        <span id="status-text">Solicitando permiso de ubicación…</span>
+      </div>
+      <div class="section-title">📍 Ubicación</div>
+      <div class="data-grid">
+        <div class="data-item" id="item-lat">
+          <label>Latitud</label>
+          <div class="value" id="lat"><span class="skeleton"></span></div>
+        </div>
+        <div class="data-item" id="item-lng">
+          <label>Longitud</label>
+          <div class="value" id="lng"><span class="skeleton"></span></div>
+        </div>
+        <div class="data-item" id="item-acc">
+          <label>Precisión GPS</label>
+          <div class="value secondary" id="acc"><span class="skeleton"></span></div>
+        </div>
+        <div class="data-item" id="item-alt">
+          <label>Altitud</label>
+          <div class="value secondary" id="alt"><span class="skeleton"></span></div>
+        </div>
+        <div class="data-item wide" id="item-addr">
+          <label>Dirección aproximada</label>
+          <div class="value secondary" id="addr"><span class="skeleton"></span></div>
+        </div>
+      </div>
+      <div class="error-msg" id="error-msg"></div>
+      <a class="map-btn" id="map-btn" href="#" target="_blank" rel="noopener">→ Abrir en Google Maps</a>
+    </div>
+
+    <!-- DISPOSITIVO -->
+    <div class="card dev-card">
+      <div class="section-title">💻 Dispositivo & Sistema</div>
+      <div class="data-grid">
+        <div class="data-item visible wide">
+          <label>Navegador</label>
+          <div class="value purple" id="dev-ua">—</div>
+        </div>
+        <div class="data-item visible">
+          <label>Sistema operativo</label>
+          <div class="value purple" id="dev-platform">—</div>
+        </div>
+        <div class="data-item visible">
+          <label>Idioma</label>
+          <div class="value secondary" id="dev-lang">—</div>
+        </div>
+        <div class="data-item visible">
+          <label>Resolución pantalla</label>
+          <div class="value secondary" id="dev-res">—</div>
+        </div>
+        <div class="data-item visible">
+          <label>Ventana del navegador</label>
+          <div class="value secondary" id="dev-inner">—</div>
+        </div>
+        <div class="data-item visible">
+          <label>Pixel ratio</label>
+          <div class="value purple" id="dev-dpr">—</div>
+        </div>
+        <div class="data-item visible">
+          <label>Núcleos CPU</label>
+          <div class="value secondary" id="dev-cores">—</div>
+        </div>
+        <div class="data-item visible">
+          <label>RAM aprox.</label>
+          <div class="value secondary" id="dev-ram">—</div>
+        </div>
+        <div class="data-item visible">
+          <label>Tipo de conexión</label>
+          <div class="value purple" id="dev-net">—</div>
+        </div>
+        <div class="data-item visible">
+          <label>Velocidad aprox.</label>
+          <div class="value secondary" id="dev-speed">—</div>
+        </div>
+        <div class="data-item visible">
+          <label>Zona horaria</label>
+          <div class="value secondary" id="dev-tz">—</div>
+        </div>
+        <div class="data-item visible">
+          <label>Hora local</label>
+          <div class="value purple" id="dev-time">—</div>
+        </div>
+        <div class="data-item visible wide">
+          <label>Batería</label>
+          <div class="value purple" id="dev-bat">No disponible</div>
+          <div class="battery-bar"><div class="battery-fill" id="bat-fill" style="width:0%"></div></div>
+        </div>
+        <div class="data-item visible">
+          <label>Pantalla táctil</label>
+          <div class="value secondary" id="dev-touch">—</div>
+        </div>
+        <div class="data-item visible">
+          <label>Cookies</label>
+          <div class="value secondary" id="dev-cookies">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ── UBICACIÓN ───────────────────── */
+    const locItems = ['item-lat','item-lng','item-acc','item-alt','item-addr'];
+
+    function setStatus(state, text) {
+      document.getElementById('dot').className = 'dot ' + state;
+      document.getElementById('status-text').textContent = text;
+    }
+
+    function revealLocItems() {
+      locItems.forEach((id, i) => setTimeout(() => document.getElementById(id).classList.add('visible'), i * 100));
+      setTimeout(() => document.getElementById('map-btn').classList.add('visible'), 400);
+    }
+
+    async function reverseGeocode(lat, lng) {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`,
+          { headers: { 'Accept-Language': 'es' } }
+        );
+        const data = await res.json();
+        return data.display_name || 'No disponible';
+      } catch { return 'No disponible'; }
+    }
+
+    function onSuccess(pos) {
+      const { latitude, longitude, accuracy, altitude } = pos.coords;
+      document.getElementById('lat').textContent  = latitude.toFixed(6) + '°';
+      document.getElementById('lng').textContent  = longitude.toFixed(6) + '°';
+      document.getElementById('acc').textContent  = accuracy.toFixed(0) + ' m';
+      document.getElementById('alt').textContent  = altitude != null ? altitude.toFixed(1) + ' m' : 'N/A';
+      document.getElementById('map-btn').href = `https://www.google.com/maps?q=${latitude},${longitude}`;
+      setStatus('ok', 'Ubicación obtenida');
+      revealLocItems();
+      reverseGeocode(latitude, longitude).then(addr => {
+        document.getElementById('addr').textContent = addr;
+      });
+    }
+
+    function onError(err) {
+      setStatus('error', 'Permiso denegado o error');
+      const msg = document.getElementById('error-msg');
+      msg.style.display = 'block';
+      const messages = { 1:'Permiso denegado.', 2:'Ubicación no disponible.', 3:'Tiempo agotado.' };
+      msg.textContent = messages[err.code] || 'Error desconocido.';
+      locItems.forEach(id => document.getElementById(id).classList.add('visible'));
+    }
+
+    if ('geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(onSuccess, onError, { enableHighAccuracy: true, timeout: 10000 });
+    } else {
+      setStatus('error', 'Geolocalización no soportada');
+    }
+
+    /* ── DISPOSITIVO ─────────────────── */
+    const ua = navigator.userAgent;
+
+    function getBrowser() {
+      if (/Edg\//.test(ua))     return 'Microsoft Edge';
+      if (/OPR\//.test(ua))     return 'Opera';
+      if (/SamsungBrowser/.test(ua)) return 'Samsung Internet';
+      if (/Chrome\//.test(ua))  return 'Google Chrome';
+      if (/Firefox\//.test(ua)) return 'Mozilla Firefox';
+      if (/Safari\//.test(ua))  return 'Apple Safari';
+      return 'Desconocido';
+    }
+
+    function getOS() {
+      if (/Windows NT 10/.test(ua)) return 'Windows 10 / 11';
+      if (/Windows/.test(ua))       return 'Windows';
+      if (/Mac OS X/.test(ua))      return 'macOS';
+      const android = ua.match(/Android ([0-9.]+)/);
+      if (android)                  return 'Android ' + android[1];
+      if (/iPhone/.test(ua))        return 'iOS (iPhone)';
+      if (/iPad/.test(ua))          return 'iPadOS';
+      if (/Linux/.test(ua))         return 'Linux';
+      return navigator.platform || 'Desconocido';
+    }
+
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+
+    document.getElementById('dev-ua').textContent       = getBrowser();
+    document.getElementById('dev-platform').textContent = getOS();
+    document.getElementById('dev-lang').textContent     = navigator.language || 'N/A';
+    document.getElementById('dev-res').textContent      = screen.width + ' × ' + screen.height + ' px';
+    document.getElementById('dev-inner').textContent    = window.innerWidth + ' × ' + window.innerHeight + ' px';
+    document.getElementById('dev-dpr').textContent      = (window.devicePixelRatio || 1).toFixed(1) + 'x';
+    document.getElementById('dev-cores').textContent    = navigator.hardwareConcurrency ? navigator.hardwareConcurrency + ' núcleos' : 'N/A';
+    document.getElementById('dev-ram').textContent      = navigator.deviceMemory ? navigator.deviceMemory + ' GB' : 'N/A';
+    document.getElementById('dev-net').textContent      = conn ? (conn.effectiveType || conn.type || 'N/A') : 'N/A';
+    document.getElementById('dev-speed').textContent    = conn && conn.downlink ? conn.downlink + ' Mbps' : 'N/A';
+    document.getElementById('dev-tz').textContent       = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    document.getElementById('dev-touch').textContent    = ('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 'Sí' : 'No';
+    document.getElementById('dev-cookies').textContent  = navigator.cookieEnabled ? 'Habilitadas' : 'Deshabilitadas';
+
+    function updateClock() {
+      document.getElementById('dev-time').textContent = new Date().toLocaleTimeString('es-MX');
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    if ('getBattery' in navigator) {
+      navigator.getBattery().then(bat => {
+        function updateBat() {
+          const pct = Math.round(bat.level * 100);
+          document.getElementById('dev-bat').textContent = pct + '%' + (bat.charging ? ' ⚡ cargando' : '');
+          const fill = document.getElementById('bat-fill');
+          fill.style.width = pct + '%';
+          fill.style.background = pct < 20 ? 'var(--accent2)' : pct < 50 ? '#ffaa00' : 'var(--accent3)';
+        }
+        updateBat();
+        bat.addEventListener('levelchange', updateBat);
+        bat.addEventListener('chargingchange', updateBat);
+      });
+    }
+  </script>
+</body>
+</html>
