@@ -299,13 +299,13 @@
       </div>
     </div>
 
-    <!-- GUARDADO -->
+    <!-- GUARDADO 
     <div class="card save-card">
       <div class="section-title">💾 Google Sheets</div>
       <div class="save-status" id="save-status">
         <span>⏳</span> Esperando datos de ubicación…
       </div>
-    </div>
+    </div>-->
   </div>
 
   <script>
@@ -460,7 +460,8 @@
         sistema_os:   devOS,
         resolucion:   devRes,
         conexion:     devNet,
-        zona_horaria: devTZ
+        zona_horaria: devTZ,
+        maps: = `https://www.google.com/maps?q=${latitude},${longitude}`
       });
     }
 
