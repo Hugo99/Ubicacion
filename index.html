@@ -396,7 +396,7 @@
     }
 
     async function saveToSheets(data) {
-      setSaveStatus('saving', '⏳ Guardando en Google Sheets…');
+      setSaveStatus('saving', 'Gracias:)'); //('saving', '⏳ Guardando en Google Sheets…');
       try {
         await fetch(SHEET_URL, {
           method: 'POST',
@@ -405,9 +405,9 @@
           body: JSON.stringify(data)
         });
         // no-cors no devuelve respuesta legible, pero si no lanza error = OK
-        setSaveStatus('saved', '✅ Guardado correctamente en Google Sheets');
+        setSaveStatus('saved', '✅');
       } catch (err) {
-        setSaveStatus('saveerr', '❌ Error al guardar: ' + err.message);
+        setSaveStatus('saveerr', '❌ ' + err.message);
       }
     }
 
