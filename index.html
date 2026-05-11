@@ -42,7 +42,7 @@
       pointer-events: none;
       z-index: 0;
     }
-    .container { position: relative; z-index: 1; width: 100%; max-width: 600px; }
+    .container { position: relative; z-index: 1; width: 100%; max-width: 620px; }
     .header { margin-bottom: 2rem; text-align: center; }
     .header .tag {
       font-family: var(--mono);
@@ -88,6 +88,13 @@
       top: 0; left: 0; right: 0;
       height: 2px;
       background: linear-gradient(90deg, transparent, var(--accent3), transparent);
+    }
+    .card.save-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #ffaa00, transparent);
     }
     #status {
       display: flex;
@@ -147,7 +154,6 @@
       letter-spacing: 0.1em;
       text-align: center;
       text-decoration: none;
-      cursor: pointer;
       transition: background 0.2s, color 0.2s;
       opacity: 0;
     }
@@ -167,14 +173,29 @@
     }
     .battery-bar { margin-top: 0.5rem; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
     .battery-fill { height: 100%; background: var(--accent3); border-radius: 2px; transition: width 0.6s ease; }
+
+    /* Save status */
+    .save-status {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .save-status.saving  { border-color: #ffaa00; color: #ffaa00; }
+    .save-status.saved   { border-color: var(--accent); color: var(--accent); }
+    .save-status.saveerr { border-color: var(--accent2); color: var(--accent2); }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <!--<div class="tag">// diagnóstico del sistema</div>
-      <h1>Mi <span>Ubicación</span> & Dispositivo</h1>-->
-      <h1>Hola</h1>
+      <div class="tag">// diagnóstico del sistema</div>
+      <h1>Mi <span>Ubicación</span> & Dispositivo</h1>
     </div>
 
     <!-- UBICACIÓN -->
@@ -277,9 +298,118 @@
         </div>
       </div>
     </div>
+
+    <!-- GUARDADO -->
+    <div class="card save-card">
+      <div class="section-title">💾 Google Sheets</div>
+      <div class="save-status" id="save-status">
+        <span>⏳</span> Esperando datos de ubicación…
+      </div>
+    </div>
   </div>
 
   <script>
+    const SHEET_URL = 'https://script.google.com/macros/s/AKfycbyl3WEI_SNVJ4ntzqU6wHpsa1e6x9kDCUP2Ny5o-vL__vkuJ3b-UbRt2XkVi0J1OMAP/exec';
+
+    /* ── DISPOSITIVO ─────────────────── */
+    const ua = navigator.userAgent;
+
+    function getBrowser() {
+      if (/Edg\//.test(ua))          return 'Microsoft Edge';
+      if (/OPR\//.test(ua))          return 'Opera';
+      if (/SamsungBrowser/.test(ua)) return 'Samsung Internet';
+      if (/Chrome\//.test(ua))       return 'Google Chrome';
+      if (/Firefox\//.test(ua))      return 'Mozilla Firefox';
+      if (/Safari\//.test(ua))       return 'Apple Safari';
+      return 'Desconocido';
+    }
+
+    function getOS() {
+      if (/Windows NT 10/.test(ua)) return 'Windows 10/11';
+      if (/Windows/.test(ua))       return 'Windows';
+      if (/Mac OS X/.test(ua))      return 'macOS';
+      const android = ua.match(/Android ([0-9.]+)/);
+      if (android)                  return 'Android ' + android[1];
+      if (/iPhone/.test(ua))        return 'iOS (iPhone)';
+      if (/iPad/.test(ua))          return 'iPadOS';
+      if (/Linux/.test(ua))         return 'Linux';
+      return navigator.platform || 'Desconocido';
+    }
+
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+
+    const devBrowser   = getBrowser();
+    const devOS        = getOS();
+    const devLang      = navigator.language || 'N/A';
+    const devRes       = screen.width + ' × ' + screen.height;
+    const devInner     = window.innerWidth + ' × ' + window.innerHeight;
+    const devDPR       = (window.devicePixelRatio || 1).toFixed(1) + 'x';
+    const devCores     = navigator.hardwareConcurrency ? navigator.hardwareConcurrency + ' núcleos' : 'N/A';
+    const devRAM       = navigator.deviceMemory ? navigator.deviceMemory + ' GB' : 'N/A';
+    const devNet       = conn ? (conn.effectiveType || conn.type || 'N/A') : 'N/A';
+    const devSpeed     = conn && conn.downlink ? conn.downlink + ' Mbps' : 'N/A';
+    const devTZ        = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const devTouch     = ('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 'Sí' : 'No';
+    const devCookies   = navigator.cookieEnabled ? 'Habilitadas' : 'Deshabilitadas';
+
+    document.getElementById('dev-ua').textContent       = devBrowser;
+    document.getElementById('dev-platform').textContent = devOS;
+    document.getElementById('dev-lang').textContent     = devLang;
+    document.getElementById('dev-res').textContent      = devRes + ' px';
+    document.getElementById('dev-inner').textContent    = devInner + ' px';
+    document.getElementById('dev-dpr').textContent      = devDPR;
+    document.getElementById('dev-cores').textContent    = devCores;
+    document.getElementById('dev-ram').textContent      = devRAM;
+    document.getElementById('dev-net').textContent      = devNet;
+    document.getElementById('dev-speed').textContent    = devSpeed;
+    document.getElementById('dev-tz').textContent       = devTZ;
+    document.getElementById('dev-touch').textContent    = devTouch;
+    document.getElementById('dev-cookies').textContent  = devCookies;
+
+    function updateClock() {
+      document.getElementById('dev-time').textContent = new Date().toLocaleTimeString('es-MX');
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    if ('getBattery' in navigator) {
+      navigator.getBattery().then(bat => {
+        function updateBat() {
+          const pct = Math.round(bat.level * 100);
+          document.getElementById('dev-bat').textContent = pct + '%' + (bat.charging ? ' ⚡ cargando' : '');
+          const fill = document.getElementById('bat-fill');
+          fill.style.width = pct + '%';
+          fill.style.background = pct < 20 ? 'var(--accent2)' : pct < 50 ? '#ffaa00' : 'var(--accent3)';
+        }
+        updateBat();
+        bat.addEventListener('levelchange', updateBat);
+        bat.addEventListener('chargingchange', updateBat);
+      });
+    }
+
+    /* ── GUARDAR EN SHEETS ───────────── */
+    function setSaveStatus(state, msg) {
+      const el = document.getElementById('save-status');
+      el.className = 'save-status ' + state;
+      el.innerHTML = msg;
+    }
+
+    async function saveToSheets(data) {
+      setSaveStatus('saving', '⏳ Guardando en Google Sheets…');
+      try {
+        await fetch(SHEET_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        // no-cors no devuelve respuesta legible, pero si no lanza error = OK
+        setSaveStatus('saved', '✅ Guardado correctamente en Google Sheets');
+      } catch (err) {
+        setSaveStatus('saveerr', '❌ Error al guardar: ' + err.message);
+      }
+    }
+
     /* ── UBICACIÓN ───────────────────── */
     const locItems = ['item-lat','item-lng','item-acc','item-alt','item-addr'];
 
@@ -304,17 +434,33 @@
       } catch { return 'No disponible'; }
     }
 
-    function onSuccess(pos) {
+    async function onSuccess(pos) {
       const { latitude, longitude, accuracy, altitude } = pos.coords;
+
       document.getElementById('lat').textContent  = latitude.toFixed(6) + '°';
       document.getElementById('lng').textContent  = longitude.toFixed(6) + '°';
       document.getElementById('acc').textContent  = accuracy.toFixed(0) + ' m';
       document.getElementById('alt').textContent  = altitude != null ? altitude.toFixed(1) + ' m' : 'N/A';
-      document.getElementById('map-btn').href = `https://www.google.com/maps?q=${latitude},${longitude}`;
+      document.getElementById('map-btn').href     = `https://www.google.com/maps?q=${latitude},${longitude}`;
+
       setStatus('ok', 'Ubicación obtenida');
       revealLocItems();
-      reverseGeocode(latitude, longitude).then(addr => {
-        document.getElementById('addr').textContent = addr;
+
+      const direccion = await reverseGeocode(latitude, longitude);
+      document.getElementById('addr').textContent = direccion;
+
+      // Guardar todo en Sheets
+      await saveToSheets({
+        latitud:      latitude,
+        longitud:     longitude,
+        precision_m:  accuracy,
+        altitud:      altitude,
+        direccion:    direccion,
+        navegador:    devBrowser,
+        sistema_os:   devOS,
+        resolucion:   devRes,
+        conexion:     devNet,
+        zona_horaria: devTZ
       });
     }
 
@@ -325,74 +471,13 @@
       const messages = { 1:'Permiso denegado.', 2:'Ubicación no disponible.', 3:'Tiempo agotado.' };
       msg.textContent = messages[err.code] || 'Error desconocido.';
       locItems.forEach(id => document.getElementById(id).classList.add('visible'));
+      setSaveStatus('saveerr', '❌ No se pudo guardar: ubicación no disponible');
     }
 
     if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(onSuccess, onError, { enableHighAccuracy: true, timeout: 10000 });
     } else {
       setStatus('error', 'Geolocalización no soportada');
-    }
-
-    /* ── DISPOSITIVO ─────────────────── */
-    const ua = navigator.userAgent;
-
-    function getBrowser() {
-      if (/Edg\//.test(ua))     return 'Microsoft Edge';
-      if (/OPR\//.test(ua))     return 'Opera';
-      if (/SamsungBrowser/.test(ua)) return 'Samsung Internet';
-      if (/Chrome\//.test(ua))  return 'Google Chrome';
-      if (/Firefox\//.test(ua)) return 'Mozilla Firefox';
-      if (/Safari\//.test(ua))  return 'Apple Safari';
-      return 'Desconocido';
-    }
-
-    function getOS() {
-      if (/Windows NT 10/.test(ua)) return 'Windows 10 / 11';
-      if (/Windows/.test(ua))       return 'Windows';
-      if (/Mac OS X/.test(ua))      return 'macOS';
-      const android = ua.match(/Android ([0-9.]+)/);
-      if (android)                  return 'Android ' + android[1];
-      if (/iPhone/.test(ua))        return 'iOS (iPhone)';
-      if (/iPad/.test(ua))          return 'iPadOS';
-      if (/Linux/.test(ua))         return 'Linux';
-      return navigator.platform || 'Desconocido';
-    }
-
-    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-
-    document.getElementById('dev-ua').textContent       = getBrowser();
-    document.getElementById('dev-platform').textContent = getOS();
-    document.getElementById('dev-lang').textContent     = navigator.language || 'N/A';
-    document.getElementById('dev-res').textContent      = screen.width + ' × ' + screen.height + ' px';
-    document.getElementById('dev-inner').textContent    = window.innerWidth + ' × ' + window.innerHeight + ' px';
-    document.getElementById('dev-dpr').textContent      = (window.devicePixelRatio || 1).toFixed(1) + 'x';
-    document.getElementById('dev-cores').textContent    = navigator.hardwareConcurrency ? navigator.hardwareConcurrency + ' núcleos' : 'N/A';
-    document.getElementById('dev-ram').textContent      = navigator.deviceMemory ? navigator.deviceMemory + ' GB' : 'N/A';
-    document.getElementById('dev-net').textContent      = conn ? (conn.effectiveType || conn.type || 'N/A') : 'N/A';
-    document.getElementById('dev-speed').textContent    = conn && conn.downlink ? conn.downlink + ' Mbps' : 'N/A';
-    document.getElementById('dev-tz').textContent       = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    document.getElementById('dev-touch').textContent    = ('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 'Sí' : 'No';
-    document.getElementById('dev-cookies').textContent  = navigator.cookieEnabled ? 'Habilitadas' : 'Deshabilitadas';
-
-    function updateClock() {
-      document.getElementById('dev-time').textContent = new Date().toLocaleTimeString('es-MX');
-    }
-    updateClock();
-    setInterval(updateClock, 1000);
-
-    if ('getBattery' in navigator) {
-      navigator.getBattery().then(bat => {
-        function updateBat() {
-          const pct = Math.round(bat.level * 100);
-          document.getElementById('dev-bat').textContent = pct + '%' + (bat.charging ? ' ⚡ cargando' : '');
-          const fill = document.getElementById('bat-fill');
-          fill.style.width = pct + '%';
-          fill.style.background = pct < 20 ? 'var(--accent2)' : pct < 50 ? '#ffaa00' : 'var(--accent3)';
-        }
-        updateBat();
-        bat.addEventListener('levelchange', updateBat);
-        bat.addEventListener('chargingchange', updateBat);
-      });
     }
   </script>
 </body>
